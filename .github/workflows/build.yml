@@ -17,5 +17,5 @@ jobs:
       with:
         node-version: 24
         
-    - name: Setup npm and build
-      run: npm install && npm run build
+    - name: Install dependencies and test
+      run: npm install && npm test
