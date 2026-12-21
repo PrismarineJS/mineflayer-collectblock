@@ -32,16 +32,22 @@ async function collectAll (bot: Bot, options: CollectOptionsFull): Promise<void>
         if (!(closest as Entity).isValid) break
 
         const tempEvents = new TemporarySubscriber(bot)
-        const waitForPickup = new Promise<void>(resolve => {
-          tempEvents.subscribeTo('entityGone', (entity: Entity) => {
-            if (entity === closest) {
-              tempEvents.cleanup()
-              resolve()
-            }
+        try {
+          const waitForPickup = new Promise<void>(resolve => {
+            tempEvents.subscribeTo('entityGone', (entity: Entity) => {
+              if (entity === closest) {
+                tempEvents.cleanup()
+                resolve()
+              }
+            })
           })
-        })
-        await bot.pathfinder.goto(new goals.GoalFollow(closest as Entity, 0))
-        await waitForPickup
+          await bot.pathfinder.goto(new goals.GoalFollow(closest as Entity, 0))
+          if ((closest as Entity).isValid) {
+            await waitForPickup
+          }
+        } finally {
+          tempEvents.cleanup()
+        }
         break
       }
       default: {
@@ -67,7 +73,7 @@ async function mineBlock (bot: Bot, block: Block, options: CollectOptionsFull): 
 
   await bot.tool.equipForBlock(block, equipToolOptions)
 
-  if (bot.heldItem !== null && !block.canHarvest(bot.heldItem.type)) {
+  if (!block.canHarvest(bot.heldItem != null ? bot.heldItem.type : null)) {
     options.targets.removeTarget(block)
     return
   }
