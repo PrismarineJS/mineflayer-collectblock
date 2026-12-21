@@ -28,15 +28,19 @@ function getClosestChest (bot: Bot, chestLocations: Vec3[]): Vec3 | null {
 }
 
 export async function emptyInventoryIfFull (bot: Bot, chestLocations: Vec3[], itemFilter: ItemFilter, cb?: Callback): Promise<void> {
-  // @ts-expect-error
-  if (cb != null) return callbackify(emptyInventoryIfFull)(bot, chestLocations, cb)
+  if (cb != null) {
+    callbackify(emptyInventoryIfFull)(bot, chestLocations, itemFilter, cb)
+    return
+  }
   if (bot.inventory.emptySlotCount() > 0) return
   return await emptyInventory(bot, chestLocations, itemFilter)
 }
 
 export async function emptyInventory (bot: Bot, chestLocations: Vec3[], itemFilter: ItemFilter, cb?: Callback): Promise<void> {
-  // @ts-expect-error
-  if (cb != null) return callbackify(emptyInventory)(bot, chestLocations, cb)
+  if (cb != null) {
+    callbackify(emptyInventory)(bot, chestLocations, itemFilter, cb)
+    return
+  }
   if (chestLocations.length === 0) {
     throw error('NoChests', 'There are no defined chest locations!')
   }
@@ -62,8 +66,10 @@ async function tryEmptyInventory (bot: Bot, chestLocation: Vec3, itemFilter: Ite
 }
 
 async function gotoChest (bot: Bot, location: Vec3, cb?: Callback): Promise<void> {
-  // @ts-expect-error
-  if (cb != null) return callbackify(gotoChest)(bot, location)
+  if (cb != null) {
+    callbackify(gotoChest)(bot, location, cb)
+    return
+  }
   await bot.pathfinder.goto(new goals.GoalGetToBlock(location.x, location.y, location.z))
 }
 
@@ -75,13 +81,17 @@ async function placeItems (bot: Bot, chestPos: Vec3, itemFilter: ItemFilter, cb?
     throw error('UnloadedChunk', 'Chest is in an unloaded chunk!')
   }
   const chest = await bot.openChest(chestBlock)
-  for (const item of bot.inventory.items()) {
-    if (!itemFilter(item)) continue
-    if (chest.firstEmptyContainerSlot() === null) {
-      // We have items that didn't fit.
-      return true
+  try {
+    for (const item of bot.inventory.items()) {
+      if (!itemFilter(item)) continue
+      if (chest.firstEmptyContainerSlot() === null) {
+        // We have items that didn't fit.
+        return true
+      }
+      await chest.deposit(item.type, item.metadata, item.count)
     }
-    await chest.deposit(item.type, item.metadata, item.count)
+    return false
+  } finally {
+    await chest.close()
   }
-  return false
 }
