@@ -30,5 +30,6 @@ export class TemporarySubscriber {
       // @ts-expect-error
       this.bot.removeListener(sub.eventName, sub.callback)
     }
+    this.subscriptions.length = 0
   }
 }
